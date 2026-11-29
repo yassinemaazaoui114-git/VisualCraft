@@ -2,3 +2,11 @@ node_modules
 dist
 *.tsbuildinfo
 Commands ( gitignore ).txt
+
+# Local project planning docs, never pushed
+ARCHITECTURE.md
+AUDIT.md
+CLAUDE.md
+PROGRESS.md
+PROJECT_RULES.md
+ROADMAP.md

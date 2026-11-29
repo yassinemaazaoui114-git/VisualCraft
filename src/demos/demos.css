@@ -713,7 +713,25 @@
   28%, 88% { opacity: 1; transform: none; }
   94%, 100% { opacity: 0; }
 }
-.v-co-2 { animation-delay: 0.7s; }
+/* The second callout enters 0.7s (14%) later but in the same 5s loop, so it never drifts from the playhead. */
+.v-co-dot.v-co-2 { animation-name: v-co-dot-2; }
+@keyframes v-co-dot-2 {
+  0%, 22% { transform: scale(0); }
+  26%, 88% { transform: scale(1); }
+  94%, 100% { transform: scale(0); }
+}
+.v-co-line.v-co-2 { animation-name: v-co-line-2; }
+@keyframes v-co-line-2 {
+  0%, 26% { stroke-dashoffset: 1; }
+  38%, 88% { stroke-dashoffset: 0; opacity: 1; }
+  94%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.v-co-label.v-co-2 { animation-name: v-co-label-2; }
+@keyframes v-co-label-2 {
+  0%, 37% { opacity: 0; transform: scale(0.8); }
+  42%, 88% { opacity: 1; transform: none; }
+  94%, 100% { opacity: 0; }
+}
 
 /* ───────────── Video: editing ───────────── */
 .v-jcut-b { animation: v-step-60 5s infinite; }

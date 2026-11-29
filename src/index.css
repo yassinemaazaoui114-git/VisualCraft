@@ -55,6 +55,25 @@ body {
   border-radius: 6px;
 }
 
+/*
+ * A link whose hit area covers its positioned host (a row, tile or card), so a demo preview
+ * can sit inside the host without being nested in the link. The focus ring follows the host.
+ */
+.stretched::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--stretch-r, 12px);
+}
+.stretched:focus-visible {
+  outline: none;
+}
+.stretched:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .display {
   font-variation-settings: 'wdth' 76;
   letter-spacing: -0.025em;

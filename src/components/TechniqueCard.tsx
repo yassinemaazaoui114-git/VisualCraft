@@ -12,10 +12,11 @@ export function TechniqueCard({ t, showSection = false, showAliases = false, ove
   const learned = useUserData((d) => d.learned.includes(t.id));
   return (
     <article className="group relative">
-      {/* The title link below is the card's one tab stop; the plate is a mouse shortcut to the same page. */}
-      <Link to={`/t/${t.id}`} tabIndex={-1} aria-hidden className="block overflow-hidden rounded-2xl ring-1 ring-white/[.06] transition-[box-shadow] duration-300 group-hover:ring-white/[.16]">
+      <div className="relative overflow-hidden rounded-2xl ring-1 ring-white/[.06] transition-[box-shadow] duration-300 group-hover:ring-white/[.16]">
         <Stage id={t.id} />
-      </Link>
+        {/* The title link below is the card's one tab stop; this one is a mouse shortcut over the plate, beside the demo rather than around it. */}
+        <Link to={`/t/${t.id}`} tabIndex={-1} aria-hidden className="absolute inset-0" />
+      </div>
       {overlay && <div className="absolute right-3 top-3 z-10">{overlay}</div>}
       <div className="mt-3.5 flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -52,19 +53,17 @@ export function TechniqueGrid({ items, showSection = false, showAliases = false,
 export function TechniqueRow({ t, detail, meta }: { t: Technique; detail?: ReactNode; meta?: ReactNode }) {
   const learned = useUserData((d) => d.learned.includes(t.id));
   return (
-    <li>
-      <Link to={`/t/${t.id}`} className="group flex items-center gap-4 py-3.5">
-        <div className="w-[120px] shrink-0 overflow-hidden rounded-xl ring-1 ring-white/[.06]"><Stage id={t.id} /></div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-[17px] font-semibold transition-colors group-hover:text-[var(--accent)]">{t.name}</span>
-            {learned && <LearnedMark />}
-          </div>
-          <CategoryLabel t={t} withSection />
-          {detail && <div className="mt-1 line-clamp-2 text-sm text-mute">{detail}</div>}
+    <li className="group relative flex items-center gap-4 py-3.5">
+      <div className="w-[120px] shrink-0 overflow-hidden rounded-xl ring-1 ring-white/[.06]"><Stage id={t.id} /></div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <Link to={`/t/${t.id}`} className="stretched truncate text-[17px] font-semibold transition-colors group-hover:text-[var(--accent)]">{t.name}</Link>
+          {learned && <LearnedMark />}
         </div>
-        {meta && <span className="hidden shrink-0 text-sm text-faint sm:block">{meta}</span>}
-      </Link>
+        <CategoryLabel t={t} withSection />
+        {detail && <div className="mt-1 line-clamp-2 text-sm text-mute">{detail}</div>}
+      </div>
+      {meta && <span className="hidden shrink-0 text-sm text-faint sm:block">{meta}</span>}
     </li>
   );
 }

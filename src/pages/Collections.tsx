@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, CircleCheck, FolderOpen, History, NotebookPen, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { techniqueById, type Technique } from '../data';
@@ -14,7 +14,7 @@ const resolve = (ids: string[]) => ids.map((id) => techniqueById[id]).filter(Boo
 function CollectionTile({ c }: { c: Collection }) {
   const items = resolve(c.ids);
   return (
-    <Link to={`/collections/${c.id}`} className="group block rounded-[24px] border border-line bg-plate p-3 transition-colors hover:border-faint/60">
+    <div className="group relative rounded-[24px] border border-line bg-plate p-3 transition-colors hover:border-faint/60" style={{ '--stretch-r': '24px' } as CSSProperties}>
       <div className="grid aspect-[16/10] grid-cols-2 grid-rows-2 gap-1.5 overflow-hidden rounded-[16px]">
         {[0, 1, 2, 3].map((k) =>
           items[k] ? (
@@ -25,10 +25,10 @@ function CollectionTile({ c }: { c: Collection }) {
         )}
       </div>
       <div className="flex items-baseline justify-between px-2 pb-1 pt-4">
-        <span className="truncate text-[19px] font-semibold group-hover:text-[var(--accent)]">{c.name}</span>
+        <Link to={`/collections/${c.id}`} className="stretched truncate text-[19px] font-semibold group-hover:text-[var(--accent)]">{c.name}</Link>
         <span className="shrink-0 text-sm text-faint">{plural(items.length, 'technique')}</span>
       </div>
-    </Link>
+    </div>
   );
 }
 

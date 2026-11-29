@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart, Search } from 'lucide-react';
 import { categoriesFor, featured, recentlyAdded, sections, techniqueById, techniques, techniquesIn, type SectionId } from '../data';
@@ -56,9 +56,10 @@ function Translator() {
             {done && '”'}
           </p>
         </div>
-        <Link to={`/t/${t.id}`} className="block overflow-hidden rounded-[20px] ring-1 ring-white/[.06]">
+        <div className="group relative overflow-hidden rounded-[20px] ring-1 ring-white/[.06]">
           <Stage key={t.id} id={t.id} />
-        </Link>
+          <Link to={`/t/${t.id}`} aria-label={`Open ${t.name}`} className="absolute inset-0 rounded-[20px]" />
+        </div>
         <div className="flex items-end justify-between gap-4 px-4 pb-2 pt-4">
           <div className={`transition-[opacity,translate] duration-500 ease-out-soft ${done ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
             <div className="text-sm text-faint">It’s called</div>
@@ -105,13 +106,15 @@ function HeroSearch() {
 function EntryCard({ section, demo }: { section: SectionId; demo: string }) {
   const s = sections[section];
   return (
-    <Link to={`/${section}`} className="group relative flex flex-col overflow-hidden rounded-[28px] border border-line bg-plate transition-colors hover:border-faint/60">
+    <article className="group relative flex flex-col overflow-hidden rounded-[28px] border border-line bg-plate transition-colors hover:border-faint/60" style={{ '--stretch-r': '28px' } as CSSProperties}>
       <div className="p-3 pb-0">
         <div className="overflow-hidden rounded-[20px]"><Stage id={demo} /></div>
       </div>
       <div className="flex flex-1 flex-col p-7">
         <div className="flex items-baseline justify-between gap-4">
-          <h2 className="title-section" style={{ color: sectionColor(section) }}>{s.name}</h2>
+          <h2 className="title-section" style={{ color: sectionColor(section) }}>
+            <Link to={`/${section}`} className="stretched">{s.name}</Link>
+          </h2>
           <span className="shrink-0 text-mute">{techniquesIn(section).length} techniques</span>
         </div>
         <p className="mt-3 max-w-[48ch] text-mute">{s.blurb}</p>
@@ -121,7 +124,7 @@ function EntryCard({ section, demo }: { section: SectionId; demo: string }) {
           ))}
         </div>
       </div>
-    </Link>
+    </article>
   );
 }
 

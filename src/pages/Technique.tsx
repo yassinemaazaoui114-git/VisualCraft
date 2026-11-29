@@ -84,7 +84,7 @@ export function TechniquePage() {
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <div className="overflow-hidden rounded-[24px] ring-1 ring-white/[.08]">
-            <Stage id={t.id} playing={playing} speed={speed} runKey={run} />
+            <Stage id={t.id} playing={playing} speed={speed} runKey={run} interactive />
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button onClick={() => setPlaying((p) => !p)} variant="primary">

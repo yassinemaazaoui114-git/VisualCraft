@@ -3,6 +3,7 @@ import { demos } from './registry';
 import { CANVAS_H, CANVAS_W, DemoContext } from './runtime';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { prefersReducedMotion } from '../lib/motion';
+import { techniqueById } from '../data';
 
 interface StageProps {
   id: string;
@@ -12,6 +13,11 @@ interface StageProps {
   className?: string;
   /** Changing this remounts the demo, restarting it. */
   runKey?: number;
+  /**
+   * Only the technique page lets people use a demo. Everywhere else the canvas is inert: out of the
+   * tab order and the accessibility tree, and clicks fall through to the link that sits over the plate.
+   */
+  interactive?: boolean;
 }
 
 /** Fills the canvas when a demo throws, so one broken demo doesn't take the page with it. */
@@ -19,7 +25,7 @@ function DemoError() {
   return <div className="flex h-full items-center justify-center px-10 text-center text-[17px] text-mute">This demo couldn’t be shown.</div>;
 }
 
-export function Stage({ id, playing, speed = 1, className = '', runKey = 0 }: StageProps) {
+export function Stage({ id, playing, speed = 1, className = '', runKey = 0, interactive = false }: StageProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -35,6 +41,26 @@ export function Stage({ id, playing, speed = 1, className = '', runKey = 0 }: St
     setScale(el.clientWidth / CANVAS_W);
     return () => ro.disconnect();
   }, []);
+
+  // React 18 doesn't know the inert attribute, so it is set on the element.
+  useLayoutEffect(() => {
+    canvas.current!.inert = !interactive;
+  }, [interactive]);
+
+  // Under reduced motion a preview plays on hover. A link laid over the plate takes the pointer,
+  // so hover is read from the host's `group` element when there is one.
+  useEffect(() => {
+    if (!reduced) return;
+    const el = frame.current!.closest<HTMLElement>('.group') ?? frame.current!;
+    const on = () => setHovered(true);
+    const off = () => setHovered(false);
+    el.addEventListener('mouseenter', on);
+    el.addEventListener('mouseleave', off);
+    return () => {
+      el.removeEventListener('mouseenter', on);
+      el.removeEventListener('mouseleave', off);
+    };
+  }, [reduced]);
 
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => {
@@ -65,8 +91,8 @@ export function Stage({ id, playing, speed = 1, className = '', runKey = 0 }: St
     <div
       ref={frame}
       className={`plate relative aspect-[16/10] w-full overflow-hidden ${className}`}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      // A preview sits next to the technique's name, which is its text alternative.
+      {...(interactive ? { role: 'region', 'aria-label': `${techniqueById[id]?.name ?? 'Technique'} demo` } : { 'aria-hidden': true })}
     >
       <DemoContext.Provider value={{ playing: active, speed, scale }}>
         <div

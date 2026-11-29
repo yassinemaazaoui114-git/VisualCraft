@@ -13,10 +13,12 @@ export interface UserData {
   notes: Record<string, string>;
   recent: { id: string; at: number }[];
   collections: Collection[];
+  /** Desktop sidebar shown as an icon rail. */
+  sidebarCollapsed: boolean;
 }
 
 const KEY = 'visualcraft:v1';
-const empty: UserData = { favorites: [], learned: [], notes: {}, recent: [], collections: [] };
+const empty: UserData = { favorites: [], learned: [], notes: {}, recent: [], collections: [], sidebarCollapsed: false };
 
 function load(): UserData {
   try {
@@ -89,6 +91,9 @@ export const actions = {
   },
   deleteCollection(id: string) {
     set({ ...state, collections: state.collections.filter((c) => c.id !== id) });
+  },
+  toggleSidebar() {
+    set({ ...state, sidebarCollapsed: !state.sidebarCollapsed });
   },
   toggleInCollection(collectionId: string, techniqueId: string) {
     set({

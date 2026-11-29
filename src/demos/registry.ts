@@ -14,6 +14,7 @@ export const demos: Record<string, ComponentType> = {
   cards: C.Cards,
   'navigation-bars': C.NavigationBars,
   sidebars: C.Sidebars,
+  'collapsible-sidebar': C.CollapsibleSidebar,
   modals: C.Modals,
   dialogs: C.Dialogs,
   accordions: C.Accordions,

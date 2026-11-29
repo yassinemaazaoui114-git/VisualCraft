@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import {
-  Bell, Bold, Check, ChevronDown, Folder, Heart, Home, Inbox, Italic, Link2, MoreHorizontal, PanelLeft, Search, Settings, Trash2, Underline, UserPlus, FileText, Moon, Plus,
+  Bell, Bold, Check, ChevronDown, Folder, Heart, Home, Inbox, Italic, Link2, MoreHorizontal, PanelLeft, PanelLeftClose, PanelLeftOpen, Search, Settings, Trash2, Underline, UserPlus, FileText, Moon, Plus,
 } from 'lucide-react';
-import { useCycle, useLoop } from '../runtime';
+import { FakeCursor, lerp, useCycle, useLoop } from '../runtime';
 import { Window } from './kit';
 
 export function Buttons() {
@@ -112,6 +112,104 @@ export function Sidebars() {
         </div>
       </div>
     </Window>
+  );
+}
+
+const RAIL = { open: 150, closed: 52 };
+const railItems = [
+  { icon: Home, l: 'Home' },
+  { icon: Inbox, l: 'Inbox' },
+  { icon: Folder, l: 'Projects' },
+  { icon: Bell, l: 'Updates' },
+  { icon: Settings, l: 'Settings' },
+];
+// Canvas positions of the toggle and of the rail icons, for the scripted cursor.
+const railToggle = { x: 53, y: 65 };
+const railIcon = (k: number) => ({ x: 53, y: 101 + k * 36 });
+const smooth = (x: number) => x * x * (3 - 2 * x);
+const clamp = (a: number, b: number, x: number) => Math.max(a, Math.min(b, x));
+
+/** Scripted loop: collapse, hover an icon for its tooltip, expand again. */
+function railScript(t: number) {
+  const p = t % 7.5;
+  const go = (from: { x: number; y: number }, to: { x: number; y: number }, a: number, b: number) => {
+    const e = smooth(clamp(0, 1, (p - a) / (b - a)));
+    return { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e) };
+  };
+  const rest = { x: 250, y: 190 };
+  const cursor =
+    p < 1.4 ? go(rest, railToggle, 0.4, 1.3)
+    : p < 4.4 ? go(railToggle, railIcon(2), 1.9, 2.6)
+    : p < 5.6 ? go(railIcon(2), railToggle, 4.4, 5.2)
+    : go(railToggle, rest, 6.1, 7);
+  const collapsed = p >= 1.45 && p < 5.45;
+  return { cursor, collapsed, pressed: (p > 1.35 && p < 1.5) || (p > 5.35 && p < 5.5), hover: p > 2.9 && p < 4.3 ? 2 : -1 };
+}
+
+export function CollapsibleSidebar() {
+  const [frame, setFrame] = useState({ q: 0, cursor: { x: 250, y: 190 }, pressed: false, hover: -1 });
+  const manual = useRef<boolean | null>(null);
+  const [realHover, setRealHover] = useState(-1);
+  useLoop((t, dt) => {
+    const auto = railScript(t);
+    const target = manual.current ?? auto.collapsed;
+    setFrame((f) => ({
+      // Linear progress toward the target over 0.32s of demo time; eased when drawn.
+      q: clamp(0, 1, f.q + (target ? 1 : -1) * (dt / 0.32)),
+      cursor: auto.cursor,
+      pressed: auto.pressed,
+      hover: auto.hover,
+    }));
+  });
+  const e = smooth(frame.q);
+  const width = Math.round(lerp(RAIL.open, RAIL.closed, e));
+  // Labels finish fading in the first 40% of the move, so text never squashes.
+  const label = 1 - clamp(0, 1, frame.q / 0.4);
+  const isReal = manual.current !== null;
+  const hover = isReal ? realHover : frame.hover;
+  const collapsed = frame.q > 0.95;
+  const toggle = () => (manual.current = !(manual.current ?? frame.q >= 0.5));
+  return (
+    <div className="relative h-full" onPointerEnter={() => manual.current === null && (manual.current = frame.q >= 0.5)}>
+      <Window>
+        <div className="flex h-full">
+          <aside className="relative shrink-0 border-r border-[var(--d-line)] bg-[var(--d-panel)] p-2" style={{ width }}>
+            <button onClick={toggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="mb-1 flex h-8 w-full items-center gap-2.5 overflow-hidden rounded-md px-2.5 text-[var(--d-mute)] hover:bg-[var(--d-raise)]">
+              {collapsed ? <PanelLeftOpen size={16} className="shrink-0" /> : <PanelLeftClose size={16} className="shrink-0" />}
+            </button>
+            <div className="space-y-1">
+              {railItems.map(({ icon: Icon, l }, k) => (
+                <div
+                  key={l}
+                  onPointerEnter={() => setRealHover(k)}
+                  onPointerLeave={() => setRealHover(-1)}
+                  className={`relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[12px] ${k === 0 ? 'bg-[var(--d-raise)] text-[var(--d-ink)]' : 'text-[var(--d-mute)]'}`}
+                >
+                  <Icon size={16} className="shrink-0" />
+                  <span className="overflow-hidden whitespace-nowrap" style={{ opacity: label }}>{l}</span>
+                  {collapsed && hover === k && (
+                    <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-20 -translate-y-1/2 whitespace-nowrap rounded-md bg-[#f3efe8] px-2 py-1 text-[11px] font-medium text-[#1c1922]">
+                      {l}
+                      <span className="absolute right-full top-1/2 -translate-y-1/2 border-y-[5px] border-r-[5px] border-y-transparent border-r-[#f3efe8]" />
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </aside>
+          <div className="min-w-0 flex-1 space-y-2.5 p-4">
+            <div className="h-5 w-32 rounded bg-[var(--d-raise)]" />
+            <div className="grid grid-cols-3 gap-2.5">
+              {[0, 1, 2, 3, 4, 5].map((k) => <div key={k} className="h-[52px] rounded-lg bg-[var(--d-soft)]" />)}
+            </div>
+          </div>
+        </div>
+      </Window>
+      <span className="absolute bottom-[26px] right-[36px] rounded-full border border-[var(--d-line)] bg-[var(--d-panel)] px-2.5 py-0.5 text-[10px] tabular-nums text-[var(--d-mute)]">
+        sidebar {width}px, content {426 - width}px
+      </span>
+      <FakeCursor x={frame.cursor.x} y={frame.cursor.y} pressed={frame.pressed} visible={!isReal} />
+    </div>
   );
 }
 

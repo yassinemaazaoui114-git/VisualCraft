@@ -1,27 +1,27 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Check } from 'lucide-react';
 import type { Technique } from '../data';
 import { Stage } from '../demos/Stage';
 import { useUserData } from '../lib/store';
-import { CategoryLabel, FavoriteButton } from './ui';
+import { CategoryLabel, FavoriteButton, LearnedMark } from './ui';
 
-export function TechniqueCard({ t, showSection = false, showAliases = false }: { t: Technique; showSection?: boolean; showAliases?: boolean }) {
+type ShowSection = boolean | ((t: Technique) => boolean);
+
+export function TechniqueCard({ t, showSection = false, showAliases = false, overlay }: { t: Technique; showSection?: boolean; showAliases?: boolean; overlay?: ReactNode }) {
   const aka = showAliases && t.aliases?.length ? t.aliases.slice(0, 2).join(', ') : '';
   const learned = useUserData((d) => d.learned.includes(t.id));
   return (
-    <article className="group">
-      <Link to={`/t/${t.id}`} className="block overflow-hidden rounded-2xl ring-1 ring-white/[.06] transition-[box-shadow] duration-300 group-hover:ring-white/[.16]" aria-label={`Open ${t.name}`}>
+    <article className="group relative">
+      {/* The title link below is the card's one tab stop; the plate is a mouse shortcut to the same page. */}
+      <Link to={`/t/${t.id}`} tabIndex={-1} aria-hidden className="block overflow-hidden rounded-2xl ring-1 ring-white/[.06] transition-[box-shadow] duration-300 group-hover:ring-white/[.16]">
         <Stage id={t.id} />
       </Link>
+      {overlay && <div className="absolute right-3 top-3 z-10">{overlay}</div>}
       <div className="mt-3.5 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Link to={`/t/${t.id}`} className="flex items-center gap-2">
             <h3 className="truncate text-[19px] font-semibold leading-tight">{t.name}</h3>
-            {learned && (
-              <span title="Learned" className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-sage/15 text-sage">
-                <Check size={11} strokeWidth={3} />
-              </span>
-            )}
+            {learned && <LearnedMark />}
           </Link>
           <div className="mt-1">
             <CategoryLabel t={t} withSection={showSection} />
@@ -34,12 +34,41 @@ export function TechniqueCard({ t, showSection = false, showAliases = false }: {
   );
 }
 
-export function TechniqueGrid({ items, showSection = false, showAliases = false }: { items: Technique[]; showSection?: boolean; showAliases?: boolean }) {
+/** The one card grid: 1, 2 or 3 columns. */
+export function TechniqueGrid({ items, showSection = false, showAliases = false, overlay }: { items: Technique[]; showSection?: ShowSection; showAliases?: boolean; overlay?: (t: Technique) => ReactNode }) {
   return (
     <div className="grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((t) => (
-        <TechniqueCard key={t.id} t={t} showSection={showSection} showAliases={showAliases} />
+        <TechniqueCard key={t.id} t={t} showSection={typeof showSection === 'function' ? showSection(t) : showSection} showAliases={showAliases} overlay={overlay?.(t)} />
       ))}
     </div>
   );
+}
+
+/**
+ * The one compact listing: a small plate, then name, category and one line of detail.
+ * Used wherever techniques are listed in a column instead of a grid.
+ */
+export function TechniqueRow({ t, detail, meta }: { t: Technique; detail?: ReactNode; meta?: ReactNode }) {
+  const learned = useUserData((d) => d.learned.includes(t.id));
+  return (
+    <li>
+      <Link to={`/t/${t.id}`} className="group flex items-center gap-4 py-3.5">
+        <div className="w-[120px] shrink-0 overflow-hidden rounded-xl ring-1 ring-white/[.06]"><Stage id={t.id} /></div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="truncate text-[17px] font-semibold transition-colors group-hover:text-[var(--accent)]">{t.name}</span>
+            {learned && <LearnedMark />}
+          </div>
+          <CategoryLabel t={t} withSection />
+          {detail && <div className="mt-1 line-clamp-2 text-sm text-mute">{detail}</div>}
+        </div>
+        {meta && <span className="hidden shrink-0 text-sm text-faint sm:block">{meta}</span>}
+      </Link>
+    </li>
+  );
+}
+
+export function TechniqueList({ children }: { children: ReactNode }) {
+  return <ul className="divide-y divide-line border-y border-line">{children}</ul>;
 }

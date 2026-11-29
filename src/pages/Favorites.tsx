@@ -1,9 +1,8 @@
-import { Link } from 'react-router-dom';
-import { Heart } from 'lucide-react';
+import { Heart, SearchX } from 'lucide-react';
 import { techniqueById } from '../data';
 import { FilterBar, useFilterState, useFilteredTechniques } from '../components/Filters';
 import { TechniqueGrid } from '../components/TechniqueCard';
-import { EmptyState, PageHeader } from '../components/ui';
+import { ButtonLink, EmptyState, PageHeader } from '../components/ui';
 import { useUserData } from '../lib/store';
 import { useState } from 'react';
 
@@ -22,7 +21,7 @@ export function Favorites() {
         <EmptyState
           icon={<Heart size={24} />}
           title="No favorites yet"
-          action={<Link to="/" className="mt-2 inline-flex h-10 items-center rounded-full bg-paper px-4 text-sm font-semibold text-dusk">Start browsing</Link>}
+          action={<ButtonLink to="/" variant="primary">Start browsing</ButtonLink>}
         >
           Tap the heart under any technique and it will be waiting for you here.
         </EmptyState>
@@ -40,7 +39,11 @@ export function Favorites() {
             onChip={setSection}
             placeholder="Filter your favorites"
           />
-          {items.length ? <TechniqueGrid items={items} showSection /> : <p className="text-mute">No favorites match this filter.</p>}
+          {items.length ? (
+            <TechniqueGrid items={items} showSection />
+          ) : (
+            <EmptyState compact icon={<SearchX size={22} />} title="No favorites match this filter">Try a different word, or switch the section back to All.</EmptyState>
+          )}
         </>
       )}
     </div>

@@ -3,8 +3,9 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Info, Pause, Play, RotateCcw } from 'lucide-react';
 import { categoryById, sections, techniqueById, techniquesIn } from '../data';
 import { Stage } from '../demos/Stage';
-import { TechniqueCard } from '../components/TechniqueCard';
-import { CollectionPicker, CopyButton, FavoriteButton, LearnedButton } from '../components/ui';
+import { prefersReducedMotion } from '../lib/motion';
+import { TechniqueGrid } from '../components/TechniqueCard';
+import { Button, CollectionPicker, CopyButton, FavoriteButton, LearnedButton, PageHeader, sectionColor } from '../components/ui';
 import { actions, useUserData } from '../lib/store';
 import { NotFound } from './NotFound';
 
@@ -45,13 +46,15 @@ function Notes({ id }: { id: string }) {
 export function TechniquePage() {
   const { id = '' } = useParams();
   const t = techniqueById[id];
-  const [playing, setPlaying] = useState(true);
+  // Under reduced motion the demo waits for Play instead of starting on its own.
+  const [reduced] = useState(prefersReducedMotion);
+  const [playing, setPlaying] = useState(!reduced);
   const [speed, setSpeed] = useState(1);
   const [run, setRun] = useState(0);
 
   useEffect(() => {
     if (t) actions.visit(t.id);
-    setPlaying(true);
+    setPlaying(!reduced);
     setSpeed(1);
     window.scrollTo({ top: 0 });
   }, [t]);
@@ -63,20 +66,20 @@ export function TechniquePage() {
   const prev = list[(idx - 1 + list.length) % list.length];
   const next = list[(idx + 1) % list.length];
   const related = t.related.map((r) => techniqueById[r]).filter(Boolean);
-  const color = t.section === 'frontend' ? 'var(--color-iris)' : 'var(--color-tungsten)';
+  const color = sectionColor(t.section);
 
   return (
     <article>
-      <nav className="mb-8 flex flex-wrap items-center gap-2 text-[15px] text-mute" aria-label="Breadcrumb">
-        <Link to={`/${t.section}`} className="hover:text-paper">{sections[t.section].name}</Link>
-        <span className="text-faint">/</span>
-        <Link to={`/${t.section}?category=${t.category}`} className="hover:text-paper">{categoryById[t.category].name}</Link>
-      </nav>
-
-      <header className="mb-10 max-w-[900px]">
-        <h1 className="display text-[clamp(52px,7.5vw,104px)] font-extrabold" style={{ color }}>{t.name}</h1>
-        {t.aliases?.length ? <p className="mt-4 text-[17px] text-mute">Also called {t.aliases.join(', ')}</p> : null}
-      </header>
+      <PageHeader
+        title={t.name}
+        color={color}
+        back={[
+          { to: `/${t.section}`, label: sections[t.section].name },
+          { to: `/${t.section}?category=${t.category}`, label: categoryById[t.category].name },
+        ]}
+      >
+        {t.aliases?.length ? `Also called ${t.aliases.join(', ')}` : null}
+      </PageHeader>
 
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
@@ -84,13 +87,13 @@ export function TechniquePage() {
             <Stage id={t.id} playing={playing} speed={speed} runKey={run} />
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button onClick={() => setPlaying((p) => !p)} className="inline-flex h-10 items-center gap-2 rounded-full bg-paper px-4 text-sm font-semibold text-dusk active:scale-[.97]">
+            <Button onClick={() => setPlaying((p) => !p)} variant="primary">
               {playing ? <Pause size={15} /> : <Play size={15} />}
               {playing ? 'Pause' : 'Play'}
-            </button>
-            <button onClick={() => { setRun((r) => r + 1); setPlaying(true); }} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm hover:bg-raised">
+            </Button>
+            <Button onClick={() => { setRun((r) => r + 1); setPlaying(true); }}>
               <RotateCcw size={15} /> Restart
-            </button>
+            </Button>
             <div className="ml-auto flex items-center gap-1 rounded-full border border-line p-1" role="group" aria-label="Playback speed">
               {speeds.map((s) => (
                 <button key={s} onClick={() => setSpeed(s)} aria-pressed={speed === s} className={`h-8 rounded-full px-3 text-sm tabular-nums transition-colors ${speed === s ? 'bg-raised text-paper' : 'text-faint hover:text-paper'}`}>
@@ -119,15 +122,15 @@ export function TechniquePage() {
 
       <div className="mt-20 grid gap-x-16 gap-y-12 lg:grid-cols-2">
         <section>
-          <h2 className="mb-3 text-[24px] font-semibold">How it works</h2>
+          <h2 className="title-sub mb-3">How it works</h2>
           <p className="max-w-[62ch] text-[17px] leading-relaxed text-mute">{t.howItWorks}</p>
         </section>
         <section>
-          <h2 className="mb-3 text-[24px] font-semibold">When to use it</h2>
+          <h2 className="title-sub mb-3">When to use it</h2>
           <p className="max-w-[62ch] text-[17px] leading-relaxed text-mute">{t.whenToUse}</p>
         </section>
         <section className="lg:col-span-2">
-          <h2 className="mb-4 text-[24px] font-semibold">Common variations</h2>
+          <h2 className="title-sub mb-4">Common variations</h2>
           <div className="flex flex-wrap gap-2">
             {t.variations.map((v) => (
               <span key={v} className="rounded-full border border-line px-4 py-2 text-[15px]">{v}</span>
@@ -139,7 +142,7 @@ export function TechniquePage() {
       <section className="mt-16 rounded-[28px] border border-line bg-plate p-7 md:p-9" style={{ ['--accent' as string]: color }}>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-[24px] font-semibold">Ask an AI to build it</h2>
+            <h2 className="title-sub">Ask an AI to build it</h2>
             <p className="mt-1 text-mute">Paste this into your assistant, then adjust the numbers to taste.</p>
           </div>
           <CopyButton text={t.prompt} />
@@ -149,10 +152,8 @@ export function TechniquePage() {
 
       {related.length > 0 && (
         <section className="mt-24">
-          <h2 className="display mb-8 text-[44px] font-extrabold">Related techniques</h2>
-          <div className="grid gap-x-7 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
-            {related.map((r) => <TechniqueCard key={r.id} t={r} showSection={r.section !== t.section} />)}
-          </div>
+          <h2 className="title-section mb-8">Related techniques</h2>
+          <TechniqueGrid items={related} showSection={(r) => r.section !== t.section} />
         </section>
       )}
 

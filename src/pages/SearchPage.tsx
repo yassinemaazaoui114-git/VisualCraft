@@ -4,7 +4,8 @@ import { SearchX } from 'lucide-react';
 import { search } from '../lib/search';
 import { FilterBar, useFilterState, useFilteredTechniques } from '../components/Filters';
 import { TechniqueGrid } from '../components/TechniqueCard';
-import { EmptyState } from '../components/ui';
+import { EmptyState, PageHeader } from '../components/ui';
+import { plural } from '../lib/format';
 
 export function SearchPage() {
   const [params, setParams] = useSearchParams();
@@ -25,14 +26,13 @@ export function SearchPage() {
 
   return (
     <div>
-      <header className="mb-10">
-        <p className="text-mute">Results for</p>
-        <h1 className="display mt-2 text-[clamp(40px,5.5vw,72px)] font-extrabold">“{state.text || '…'}”</h1>
-      </header>
+      <PageHeader title={`“${state.text || '…'}”`} back={[{ to: '/', label: 'Home' }]}>
+        {state.text ? `${plural(ranked.length, 'technique')} found, best match first.` : 'Results update as you type.'}
+      </PageHeader>
       <FilterBar
         state={state}
         chips={[
-          { id: 'all', label: 'Both sections', count: ranked.length },
+          { id: 'all', label: 'All', count: ranked.length },
           { id: 'frontend', label: 'Frontend', count: ranked.filter((t) => t.section === 'frontend').length },
           { id: 'video', label: 'Video', count: ranked.filter((t) => t.section === 'video').length },
         ]}

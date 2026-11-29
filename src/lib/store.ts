@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { techniqueById } from '../data';
 
 export interface Collection {
   id: string;
@@ -20,10 +21,50 @@ export interface UserData {
 const KEY = 'visualcraft:v1';
 const empty: UserData = { favorites: [], learned: [], notes: {}, recent: [], collections: [], sidebarCollapsed: false };
 
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const known = (id: string) => Object.hasOwn(techniqueById, id);
+
+/** Known technique ids only, without duplicates. */
+const ids = (v: unknown): string[] =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && known(x)))] : [];
+
+/**
+ * Checks saved data field by field. A malformed field falls back to its empty value
+ * instead of breaking the app, and ids of techniques that no longer exist are dropped
+ * so counts and lists agree. Notes are kept as written, since they are the user's text.
+ */
+function sanitize(raw: unknown): UserData {
+  if (!isObject(raw)) return empty;
+  const notes: Record<string, string> = {};
+  if (isObject(raw.notes)) for (const [id, text] of Object.entries(raw.notes)) if (typeof text === 'string') notes[id] = text;
+  const recent = Array.isArray(raw.recent)
+    ? raw.recent.filter((r): r is UserData['recent'][number] => isObject(r) && typeof r.id === 'string' && known(r.id) && typeof r.at === 'number')
+    : [];
+  const collections = Array.isArray(raw.collections)
+    ? raw.collections
+        .filter((c) => isObject(c) && typeof c.id === 'string')
+        .map((c): Collection => ({
+          id: c.id as string,
+          name: typeof c.name === 'string' && c.name.trim() ? c.name : 'Untitled collection',
+          ids: ids(c.ids),
+          createdAt: typeof c.createdAt === 'number' ? c.createdAt : Date.now(),
+        }))
+    : [];
+  return {
+    favorites: ids(raw.favorites),
+    learned: ids(raw.learned),
+    notes,
+    recent,
+    collections,
+    sidebarCollapsed: raw.sidebarCollapsed === true,
+  };
+}
+
 function load(): UserData {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...empty, ...JSON.parse(raw) } : empty;
+    return raw ? sanitize(JSON.parse(raw)) : empty;
   } catch {
     return empty;
   }

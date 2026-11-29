@@ -4,6 +4,7 @@ import { Clapperboard, Heart, House, Library, Menu, PanelLeftClose, PanelLeftOpe
 import { categoriesFor, techniques, techniquesIn, type SectionId } from '../data';
 import { actions, useUserData } from '../lib/store';
 import { useSearch } from './SearchPalette';
+import { buttonClass, HUB_NAME } from './ui';
 
 /** Desktop sidebar widths. The rail fits one icon centred in the link padding. */
 export const SIDEBAR_W = 272;
@@ -82,8 +83,8 @@ function NavBody({ collapsed = false }: { collapsed?: boolean }) {
           <Heart size={18} className="shrink-0" /> <span className={`flex-1 ${fade(collapsed)}`}>Favorites</span>
           {favCount > 0 && <span className={`text-xs text-faint ${fade(collapsed)}`}>{favCount}</span>}
         </NavLink>
-        <NavLink to="/collections" className={linkCls} title={tip('My Collection')}>
-          <Library size={18} className="shrink-0" /> <span className={`flex-1 ${fade(collapsed)}`}>My Collection</span>
+        <NavLink to="/collections" className={linkCls} title={tip(HUB_NAME)}>
+          <Library size={18} className="shrink-0" /> <span className={`flex-1 ${fade(collapsed)}`}>{HUB_NAME}</span>
           {colCount > 0 && <span className={`text-xs text-faint ${fade(collapsed)}`}>{colCount}</span>}
         </NavLink>
       </nav>
@@ -131,14 +132,14 @@ export function Sidebar() {
       <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-dusk/85 px-4 backdrop-blur-xl lg:hidden">
         <Logo />
         <div className="flex gap-1">
-          <button onClick={() => openSearch()} className="flex h-10 w-10 items-center justify-center rounded-xl text-mute hover:bg-raised" aria-label="Search"><Search size={19} /></button>
-          <button onClick={() => setOpen(true)} className="flex h-10 w-10 items-center justify-center rounded-xl text-mute hover:bg-raised" aria-label="Open menu"><Menu size={20} /></button>
+          <button onClick={() => openSearch()} className={buttonClass({ variant: 'quiet', icon: true })} aria-label="Search"><Search size={19} /></button>
+          <button onClick={() => setOpen(true)} className={buttonClass({ variant: 'quiet', icon: true })} aria-label="Open menu"><Menu size={20} /></button>
         </div>
       </div>
       <div className={`fixed inset-0 z-50 lg:hidden ${open ? '' : 'pointer-events-none'}`}>
         <div className={`absolute inset-0 bg-black/60 transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`} onClick={() => setOpen(false)} />
         <div className={`absolute inset-y-0 left-0 w-[290px] border-r border-line bg-dusk transition-transform duration-300 ease-out-soft ${open ? 'translate-x-0' : '-translate-x-full'}`}>
-          <button onClick={() => setOpen(false)} className="absolute right-3 top-5 flex h-9 w-9 items-center justify-center rounded-lg text-mute hover:bg-raised" aria-label="Close menu"><X size={18} /></button>
+          <button onClick={() => setOpen(false)} className={`absolute right-3 top-5 ${buttonClass({ variant: 'quiet', size: 'sm', icon: true })}`} aria-label="Close menu"><X size={18} /></button>
           <NavBody />
         </div>
       </div>

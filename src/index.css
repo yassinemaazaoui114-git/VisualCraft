@@ -10,7 +10,8 @@
   --color-line: #34303f;
   --color-paper: #efeae2;
   --color-mute: #a7a2b2;
-  --color-faint: #767185;
+  /* Lightest text color that still passes WCAG AA (4.5:1) on dusk, plate and raised. */
+  --color-faint: #938ea2;
   --color-iris: #9fb2ff;
   --color-tungsten: #f2b46d;
   --color-rose: #f08a8a;
@@ -58,6 +59,34 @@ body {
   font-variation-settings: 'wdth' 76;
   letter-spacing: -0.025em;
   line-height: 0.92;
+}
+
+/* Heading scale. Every headline uses one of these four levels; see DESIGN_STANDARDS.md. */
+@utility title-hero {
+  font-size: clamp(56px, 8.4vw, 124px);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 76;
+  letter-spacing: -0.025em;
+  line-height: 0.92;
+}
+@utility title-page {
+  font-size: clamp(44px, 6vw, 76px);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 76;
+  letter-spacing: -0.025em;
+  line-height: 0.92;
+}
+@utility title-section {
+  font-size: clamp(34px, 4.2vw, 44px);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 76;
+  letter-spacing: -0.025em;
+  line-height: 0.92;
+}
+@utility title-sub {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .plate {

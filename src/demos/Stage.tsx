@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { demos } from './registry';
 import { CANVAS_H, CANVAS_W, DemoContext } from './runtime';
-
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { prefersReducedMotion } from '../lib/motion';
 
 interface StageProps {
   id: string;
@@ -14,6 +14,11 @@ interface StageProps {
   runKey?: number;
 }
 
+/** Fills the canvas when a demo throws, so one broken demo doesn't take the page with it. */
+function DemoError() {
+  return <div className="flex h-full items-center justify-center px-10 text-center text-[17px] text-mute">This demo couldn’t be shown.</div>;
+}
+
 export function Stage({ id, playing, speed = 1, className = '', runKey = 0 }: StageProps) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -21,7 +26,7 @@ export function Stage({ id, playing, speed = 1, className = '', runKey = 0 }: St
   const [onScreen, setOnScreen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const [reduced] = useState(reducedMotion);
+  const [reduced] = useState(prefersReducedMotion);
 
   useLayoutEffect(() => {
     const el = frame.current!;
@@ -67,9 +72,14 @@ export function Stage({ id, playing, speed = 1, className = '', runKey = 0 }: St
         <div
           ref={canvas}
           className={`vc-canvas absolute left-0 top-0 ${active ? '' : 'vc-paused'}`}
-          style={{ width: CANVAS_W, height: CANVAS_H, transform: `scale(${scale})`, transformOrigin: '0 0', visibility: scale ? 'visible' : 'hidden' }}
+          // Hidden while off screen: a paused demo's layers, filters and blend modes still cost paint time.
+          style={{ width: CANVAS_W, height: CANVAS_H, transform: `scale(${scale})`, transformOrigin: '0 0', visibility: scale && onScreen ? 'visible' : 'hidden' }}
         >
-          {mounted && Demo ? <Demo key={runKey} /> : null}
+          {mounted && Demo ? (
+            <ErrorBoundary key={`${id}:${runKey}`} fallback={<DemoError />}>
+              <Demo key={runKey} />
+            </ErrorBoundary>
+          ) : null}
         </div>
       </DemoContext.Provider>
     </div>

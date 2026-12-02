@@ -1,16 +1,25 @@
+import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SearchX } from 'lucide-react';
 import { categoriesFor, categoryById, sections, techniquesIn, type SectionId } from '../data';
-import { FilterBar, useFilterState, useFilteredTechniques } from '../components/Filters';
+import { FilterBar, useFilterState, useFilteredTechniques, useParamSetter } from '../components/Filters';
 import { TechniqueGrid } from '../components/TechniqueCard';
 import { Button, EmptyState, PageHeader, sectionColor } from '../components/ui';
+import { usePageTitle } from '../lib/title';
 
 export function Library({ section }: { section: SectionId }) {
-  const [params, setParams] = useSearchParams();
-  const category = params.get('category') ?? 'all';
+  const [params] = useSearchParams();
+  const setParams = useParamSetter();
   const all = techniquesIn(section);
   const cats = categoriesFor(section);
+  const asked = params.get('category');
+  const category = cats.some((c) => c.id === asked) ? asked! : 'all';
   const state = useFilterState();
+  usePageTitle(category === 'all' ? sections[section].name : `${categoryById[category].name} – ${sections[section].name}`);
+  // An unknown category shows everything, and leaves the URL.
+  useEffect(() => {
+    if (asked !== null && category === 'all') setParams({ category: null });
+  }, [asked, category]); // eslint-disable-line react-hooks/exhaustive-deps
   const inCategory = category === 'all' ? all : all.filter((t) => t.category === category);
   const items = useFilteredTechniques(inCategory, state);
   const grouped = category === 'all' && !state.text && state.status === 'all' && state.sort === 'library';
@@ -26,7 +35,7 @@ export function Library({ section }: { section: SectionId }) {
         state={state}
         chips={chips}
         chip={category}
-        onChip={(id) => setParams(id === 'all' ? {} : { category: id }, { replace: true })}
+        onChip={(id) => setParams({ category: id === 'all' ? null : id }, true)}
         placeholder={`Filter ${sections[section].short.toLowerCase()} techniques`}
       />
       {grouped ? (
@@ -47,7 +56,7 @@ export function Library({ section }: { section: SectionId }) {
       ) : items.length ? (
         <TechniqueGrid items={items} />
       ) : (
-        <EmptyState icon={<SearchX size={24} />} title="Nothing here with these filters" action={<Button onClick={() => { state.setText(''); state.setStatus('all'); }}>Clear filters</Button>}>
+        <EmptyState icon={<SearchX size={24} />} title="Nothing here with these filters" action={<Button onClick={state.clear}>Clear filters</Button>}>
           Try a different word, or show everything instead of only favorites or learned techniques.
         </EmptyState>
       )}

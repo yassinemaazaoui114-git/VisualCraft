@@ -8,6 +8,8 @@ import { Button, ButtonLink, EmptyState, sectionColor } from '../components/ui';
 import { formatWhen } from '../lib/format';
 import { prefersReducedMotion } from '../lib/motion';
 import { useUserData } from '../lib/store';
+import { usePageTitle } from '../lib/title';
+import { useSearch } from '../components/SearchPalette';
 
 const pairs = [
   { said: 'the cards appear one after another', id: 'stagger-animation' },
@@ -41,9 +43,12 @@ function Translator() {
       const t = setTimeout(() => setChars((c) => c + 1), 34);
       return () => clearTimeout(t);
     }
-    const t = setTimeout(() => show((i + 1) % pairs.length), 5200);
+    const t = setTimeout(() => {
+      setI((i + 1) % pairs.length);
+      setChars(0);
+    }, 5200);
     return () => clearTimeout(t);
-  }, [chars, done, i, onScreen]);
+  }, [chars, done, i, onScreen, reduced]);
   const t = techniqueById[pair.id];
   return (
     <div ref={box} className="relative">
@@ -82,11 +87,14 @@ function Translator() {
 function HeroSearch() {
   const [q, setQ] = useState('');
   const navigate = useNavigate();
+  const { open } = useSearch();
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        // With nothing typed, the palette offers examples and recent techniques.
         if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`);
+        else open();
       }}
       className="group flex h-16 w-full max-w-[560px] items-center gap-3 rounded-2xl border border-line bg-plate pl-5 pr-2 transition-colors focus-within:border-faint"
     >
@@ -130,6 +138,7 @@ function EntryCard({ section, demo }: { section: SectionId; demo: string }) {
 
 export function Home() {
   const favorites = useUserData((d) => d.favorites);
+  usePageTitle();
   const favs = favorites.slice(0, 4).map((id) => techniqueById[id]).filter(Boolean);
   return (
     <div className="space-y-28">

@@ -134,7 +134,8 @@ export function Person({ className = '', style, arm = false }: { className?: str
 export function Studio({ className = '', style, children, arm = false, personClass = '' }: SceneProps & { arm?: boolean; personClass?: string }) {
   return (
     <div className={`absolute inset-0 overflow-hidden ${className}`} style={style}>
-      <Layer>
+      {/* Three depths (wall, plant, person) so camera moves can scale them apart. */}
+      <Layer className="st-wall">
         <defs>
           <linearGradient id="studio-bg" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#36585c" />
@@ -151,10 +152,12 @@ export function Studio({ className = '', style, children, arm = false, personCla
         <rect x="306" y="40" width="10" height="20" fill="#5c7f7a" />
         <rect x="320" y="46" width="8" height="14" fill="#8b6a52" />
         <rect x="334" y="36" width="12" height="24" fill="#4c5f78" />
+      </Layer>
+      <Layer className="st-plant">
         <path d="M330 140 q-14 -30 4 -50 q16 20 0 50z" fill="#3e6b55" />
         <rect x="324" y="140" width="20" height="30" rx="3" fill="#7a5a45" />
       </Layer>
-      <Person className={personClass} arm={arm} />
+      <Person className={`st-person ${personClass}`} arm={arm} />
       {children}
     </div>
   );

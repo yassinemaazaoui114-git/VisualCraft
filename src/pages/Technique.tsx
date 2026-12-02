@@ -1,26 +1,55 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Info, Pause, Play, RotateCcw } from 'lucide-react';
 import { categoryById, sections, techniqueById, techniquesIn } from '../data';
 import { Stage } from '../demos/Stage';
 import { prefersReducedMotion } from '../lib/motion';
+import { modalOpen } from '../lib/modal';
 import { TechniqueGrid } from '../components/TechniqueCard';
 import { Button, CollectionPicker, CopyButton, FavoriteButton, LearnedButton, PageHeader, sectionColor } from '../components/ui';
 import { actions, useUserData } from '../lib/store';
+import { usePageTitle } from '../lib/title';
 import { NotFound } from './NotFound';
 
 const speeds = [0.25, 0.5, 1, 2];
+
+// The demo and its controls fit the first screen: the demo narrows on short viewports (340px is the
+// header above it plus the controls below), but never below 520px wide.
+const DEMO_MAX = 'max(520px, calc((100svh - 340px) * 1.6))';
+
+/** Page keys, by lowercase `KeyboardEvent.key`. Typing, the demo's own controls and open modals keep their keys. */
+function useShortcuts(keys: Record<string, () => void>) {
+  const current = useRef(keys);
+  current.current = keys;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || modalOpen()) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], [role=region]')) return;
+      const run = current.current[e.key.toLowerCase()];
+      if (!run) return;
+      e.preventDefault();
+      run();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+}
 
 function Notes({ id }: { id: string }) {
   const saved = useUserData((d) => d.notes[id] ?? '');
   const [text, setText] = useState(saved);
   const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  // Follow edits from another tab, unless this one has a save pending.
+  useEffect(() => {
+    if (!timer.current) setText(saved);
+  }, [saved]);
   const onChange = (v: string) => {
     setText(v);
     setState('saving');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      timer.current = undefined;
       actions.setNote(id, v);
       setState('saved');
     }, 400);
@@ -51,20 +80,32 @@ export function TechniquePage() {
   const [playing, setPlaying] = useState(!reduced);
   const [speed, setSpeed] = useState(1);
   const [run, setRun] = useState(0);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (t) actions.visit(t.id);
     setPlaying(!reduced);
     setSpeed(1);
-    window.scrollTo({ top: 0 });
-  }, [t]);
+  }, [t, reduced]);
+  usePageTitle(t?.name ?? 'Not in the library');
+
+  const list = t ? techniquesIn(t.section) : [];
+  const idx = list.findIndex((x) => x.id === t?.id);
+  const prev = list[(idx - 1 + list.length) % list.length];
+  const next = list[(idx + 1) % list.length];
+  const restart = () => {
+    setRun((r) => r + 1);
+    setPlaying(true);
+  };
+  useShortcuts(t ? {
+    k: () => setPlaying((p) => !p),
+    r: restart,
+    arrowleft: () => navigate(`/t/${prev.id}`),
+    arrowright: () => navigate(`/t/${next.id}`),
+  } : {});
 
   if (!t) return <NotFound />;
 
-  const list = techniquesIn(t.section);
-  const idx = list.findIndex((x) => x.id === t.id);
-  const prev = list[(idx - 1 + list.length) % list.length];
-  const next = list[(idx + 1) % list.length];
   const related = t.related.map((r) => techniqueById[r]).filter(Boolean);
   const color = sectionColor(t.section);
 
@@ -81,17 +122,17 @@ export function TechniquePage() {
         {t.aliases?.length ? `Also called ${t.aliases.join(', ')}` : null}
       </PageHeader>
 
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div>
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,var(--demo-max))_minmax(380px,1fr)]" style={{ ['--demo-max' as string]: DEMO_MAX }}>
+        <div className="max-w-(--demo-max)">
           <div className="overflow-hidden rounded-[24px] ring-1 ring-white/[.08]">
             <Stage id={t.id} playing={playing} speed={speed} runKey={run} interactive />
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button onClick={() => setPlaying((p) => !p)} variant="primary">
+            <Button onClick={() => setPlaying((p) => !p)} variant="primary" title={`${playing ? 'Pause' : 'Play'} (K)`} aria-keyshortcuts="K">
               {playing ? <Pause size={15} /> : <Play size={15} />}
               {playing ? 'Pause' : 'Play'}
             </Button>
-            <Button onClick={() => { setRun((r) => r + 1); setPlaying(true); }}>
+            <Button onClick={restart} title="Restart (R)" aria-keyshortcuts="R">
               <RotateCcw size={15} /> Restart
             </Button>
             <div className="ml-auto flex items-center gap-1 rounded-full border border-line p-1" role="group" aria-label="Playback speed">
@@ -102,6 +143,7 @@ export function TechniquePage() {
               ))}
             </div>
           </div>
+          {t.demoNote && <p className="mt-4 max-w-[62ch] text-sm leading-relaxed text-mute">{t.demoNote}</p>}
           {t.limitation && (
             <p className="mt-4 flex gap-2.5 rounded-2xl border border-line px-4 py-3 text-sm text-mute">
               <Info size={16} className="mt-0.5 shrink-0 text-faint" /> {t.limitation}
@@ -158,13 +200,15 @@ export function TechniquePage() {
       )}
 
       <nav className="mt-24 grid gap-4 border-t border-line pt-8 sm:grid-cols-2" aria-label="More techniques">
-        <Link to={`/t/${prev.id}`} className="group rounded-2xl p-4 hover:bg-plate">
+        <Link to={`/t/${prev.id}`} title="Previous technique (←)" aria-keyshortcuts="ArrowLeft" className="group rounded-2xl p-4 hover:bg-plate">
           <span className="flex items-center gap-2 text-sm text-faint"><ArrowLeft size={15} /> Previous</span>
           <span className="mt-1 block text-[21px] font-semibold group-hover:text-[var(--accent)]">{prev.name}</span>
+          <span className="mt-0.5 block text-sm text-mute">{categoryById[prev.category].name}</span>
         </Link>
-        <Link to={`/t/${next.id}`} className="group rounded-2xl p-4 text-right hover:bg-plate">
+        <Link to={`/t/${next.id}`} title="Next technique (→)" aria-keyshortcuts="ArrowRight" className="group rounded-2xl p-4 text-right hover:bg-plate">
           <span className="flex items-center justify-end gap-2 text-sm text-faint">Next <ArrowRight size={15} /></span>
           <span className="mt-1 block text-[21px] font-semibold group-hover:text-[var(--accent)]">{next.name}</span>
+          <span className="mt-0.5 block text-sm text-mute">{categoryById[next.category].name}</span>
         </Link>
       </nav>
     </article>

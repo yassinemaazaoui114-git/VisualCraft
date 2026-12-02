@@ -207,14 +207,14 @@ export function PushInPullOut() {
   return (
     <Monitor
       strip={
-        <Strip caption="A slow move toward the face, then away again.">
+        <Strip caption="The camera travels slowly toward the face, then back. The person grows faster than the wall.">
           <line x1="8" y1="30" x2="118" y2="30" stroke="#fff" strokeOpacity=".25" strokeDasharray="3 3" />
           <g transform="translate(0 20)"><Cam className="v-push-cam" /></g>
           <circle cx="135" cy="20" r="6" fill="#d9a581" opacity=".8" />
         </Strip>
       }
     >
-      <Studio className="v-push" style={{ transformOrigin: '200px 112px' }} />
+      <Studio className="v-push" />
     </Monitor>
   );
 }

@@ -96,7 +96,8 @@ const subscribe = (l: () => void) => {
 };
 
 export function useUserData<T>(select: (d: UserData) => T): T {
-  return useSyncExternalStore(subscribe, () => select(state));
+  const get = () => select(state);
+  return useSyncExternalStore(subscribe, get, get);
 }
 
 const toggleIn = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [id, ...list]);

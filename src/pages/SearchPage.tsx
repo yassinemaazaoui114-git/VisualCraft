@@ -1,24 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SearchX } from 'lucide-react';
 import { search } from '../lib/search';
-import { FilterBar, useFilterState, useFilteredTechniques } from '../components/Filters';
+import { FilterBar, sectionParam, useFilterState, useFilteredTechniques, useParamSetter } from '../components/Filters';
 import { TechniqueGrid } from '../components/TechniqueCard';
 import { EmptyState, PageHeader } from '../components/ui';
 import { plural } from '../lib/format';
+import { usePageTitle } from '../lib/title';
 
 export function SearchPage() {
-  const [params, setParams] = useSearchParams();
-  const q = params.get('q') ?? '';
-  const [section, setSection] = useState('all');
-  const state = useFilterState({ text: q });
-  useEffect(() => state.setText(q), [q]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Keep the URL in step with what is typed, so results can be bookmarked.
-  useEffect(() => {
-    const t = setTimeout(() => state.text !== q && setParams(state.text ? { q: state.text } : {}, { replace: true }), 300);
-    return () => clearTimeout(t);
-  }, [state.text]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [params] = useSearchParams();
+  const setParams = useParamSetter();
+  const section = sectionParam(params);
+  // The query lives in `q`, so results can be bookmarked.
+  const state = useFilterState('q');
+  usePageTitle(state.text ? `“${state.text}”` : 'Search');
 
   const ranked = useMemo(() => search(state.text, 200).map((r) => r.technique), [state.text]);
   const scoped = section === 'all' ? ranked : ranked.filter((t) => t.section === section);
@@ -37,7 +33,7 @@ export function SearchPage() {
           { id: 'video', label: 'Video', count: ranked.filter((t) => t.section === 'video').length },
         ]}
         chip={section}
-        onChip={setSection}
+        onChip={(id) => setParams({ section: id === 'all' ? null : id }, true)}
         placeholder="Describe it in your own words"
       />
       {items.length ? (

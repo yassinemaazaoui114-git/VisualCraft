@@ -499,22 +499,32 @@
 @keyframes v-luma-3 { 0%, 53% { opacity: 0; } 67%, 100% { opacity: 1; } }
 
 /* ───────────── Video: camera ───────────── */
-.v-dolly .l-sky { animation: v-dolly-sky 6s ease-in-out infinite alternate; }
-.v-dolly .l-sun { animation: v-dolly-sun 6s ease-in-out infinite alternate; }
+/* The sky and sun are at infinity, so they keep their size as the camera moves. */
 .v-dolly .l-far { animation: v-dolly-far 6s ease-in-out infinite alternate; }
 .v-dolly .l-mid { animation: v-dolly-mid 6s ease-in-out infinite alternate; }
 .v-dolly .l-fg { animation: v-dolly-fg 6s ease-in-out infinite alternate; }
-@keyframes v-dolly-sky { to { transform: scale(1.03); } }
-@keyframes v-dolly-sun { to { transform: scale(1.05); } }
 @keyframes v-dolly-far { to { transform: scale(1.14); } }
 @keyframes v-dolly-mid { to { transform: scale(1.34); } }
 @keyframes v-dolly-fg { to { transform: scale(1.95); } }
 .v-dolly-cam { animation: v-cam-forward 6s ease-in-out infinite alternate; }
 @keyframes v-cam-forward { to { transform: translateX(78px); } }
-.v-push { animation: v-push 7s ease-in-out infinite; }
-@keyframes v-push {
+/* Scale is inverse to distance: the person (nearest) grows most, the wall least. */
+.v-push .st-wall { animation: v-push-wall 7s ease-in-out infinite; }
+.v-push .st-plant { animation: v-push-plant 7s ease-in-out infinite; }
+.v-push .st-person { animation: v-push-person 7s ease-in-out infinite; }
+@keyframes v-push-wall {
   0%, 6% { transform: scale(1); }
-  55%, 72% { transform: scale(1.4); }
+  55%, 72% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+@keyframes v-push-plant {
+  0%, 6% { transform: scale(1); }
+  55%, 72% { transform: scale(1.29); }
+  100% { transform: scale(1); }
+}
+@keyframes v-push-person {
+  0%, 6% { transform: scale(1); }
+  55%, 72% { transform: scale(1.5); }
   100% { transform: scale(1); }
 }
 .v-push-cam { animation: v-push-cam 7s ease-in-out infinite; }
@@ -553,8 +563,6 @@
 .v-crane .l-far { animation: v-crane-far 6s ease-in-out infinite alternate; }
 .v-crane .l-mid { animation: v-crane-mid 6s ease-in-out infinite alternate; }
 .v-crane .l-fg { animation: v-crane-fg 6s ease-in-out infinite alternate; }
-.v-crane .l-sun { animation: v-crane-sun 6s ease-in-out infinite alternate; }
-@keyframes v-crane-sun { to { transform: translateY(8px); } }
 @keyframes v-crane-far { to { transform: translateY(18px); } }
 @keyframes v-crane-mid { to { transform: translateY(34px); } }
 @keyframes v-crane-fg { to { transform: translateY(64px); } }
@@ -806,14 +814,6 @@
 }
 
 /* ───────────── Video: effects ───────────── */
-.v-mb-strobe { animation: v-mb-move 0.8s steps(6) infinite alternate; }
-.v-mb-smooth { animation: v-mb-move 0.8s ease-in-out infinite alternate; }
-@keyframes v-mb-move {
-  from { transform: translateX(30px); }
-  to { transform: translateX(338px); }
-}
-.v-mb-streak { filter: url(#mb-x); transform: scaleX(1.5); }
-
 .v-gl-r { animation: v-gl-r 3s steps(1) infinite; }
 .v-gl-b { animation: v-gl-b 3s steps(1) infinite; }
 @keyframes v-gl-r {

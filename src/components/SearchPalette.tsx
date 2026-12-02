@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { techniqueById } from '../data';
 import { search } from '../lib/search';
+import { useModal } from '../lib/modal';
 import { useUserData } from '../lib/store';
 import { CategoryLabel } from './ui';
 
@@ -16,7 +17,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   const [initial, setInitial] = useState('');
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement)?.closest('input, textarea, [contenteditable]');
+      const typing = e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]');
       if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) {
         e.preventDefault();
         setInitial('');
@@ -38,14 +39,15 @@ function Palette({ initial, onClose }: { initial: string; onClose: () => void })
   const [q, setQ] = useState(initial);
   const [hi, setHi] = useState(0);
   const navigate = useNavigate();
-  const input = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const recentIds = useUserData((d) => d.recent);
   const results = useMemo(() => search(q, 8).map((r) => r.technique), [q]);
   const recent = useMemo(() => recentIds.slice(0, 5).map((r) => techniqueById[r.id]).filter(Boolean), [recentIds]);
   const items = q.trim() ? results : recent;
 
-  useEffect(() => input.current?.focus(), []);
+  // Focuses the input, its first focusable element.
+  useModal(root, true, onClose);
   useEffect(() => setHi(0), [q]);
   useEffect(() => {
     list.current?.querySelector(`[data-i="${hi}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -60,8 +62,7 @@ function Palette({ initial, onClose }: { initial: string; onClose: () => void })
     onClose();
   };
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') onClose();
-    else if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
       setHi((h) => Math.min(h + 1, items.length - 1));
     } else if (e.key === 'ArrowUp') {
@@ -74,13 +75,12 @@ function Palette({ initial, onClose }: { initial: string; onClose: () => void })
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Search techniques">
+    <div ref={root} className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Search techniques">
       <div className="palette-backdrop absolute inset-0 bg-black/60 backdrop-blur-[3px]" onClick={onClose} />
       <div className="palette-panel relative w-full max-w-[640px] overflow-hidden rounded-[22px] border border-line bg-plate shadow-[0_40px_100px_-30px_rgba(0,0,0,.9)]" onKeyDown={onKey}>
         <div className="flex items-center gap-3 border-b border-line px-5">
           <Search size={19} className="shrink-0 text-faint" />
           <input
-            ref={input}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Describe what you picture, or type a name"

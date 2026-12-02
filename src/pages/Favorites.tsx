@@ -1,15 +1,19 @@
+import { useSearchParams } from 'react-router-dom';
 import { Heart, SearchX } from 'lucide-react';
 import { techniqueById } from '../data';
-import { FilterBar, useFilterState, useFilteredTechniques } from '../components/Filters';
+import { FilterBar, sectionParam, useFilterState, useFilteredTechniques, useParamSetter } from '../components/Filters';
 import { TechniqueGrid } from '../components/TechniqueCard';
 import { ButtonLink, EmptyState, PageHeader } from '../components/ui';
 import { useUserData } from '../lib/store';
-import { useState } from 'react';
+import { usePageTitle } from '../lib/title';
 
 export function Favorites() {
   const ids = useUserData((d) => d.favorites);
-  const [section, setSection] = useState('all');
+  const [params] = useSearchParams();
+  const setParams = useParamSetter();
+  const section = sectionParam(params);
   const state = useFilterState();
+  usePageTitle('Favorites');
   const all = ids.map((id) => techniqueById[id]).filter(Boolean);
   const scoped = section === 'all' ? all : all.filter((t) => t.section === section);
   const items = useFilteredTechniques(scoped, state);
@@ -36,7 +40,7 @@ export function Favorites() {
               { id: 'video', label: 'Video', count: all.filter((t) => t.section === 'video').length },
             ]}
             chip={section}
-            onChip={setSection}
+            onChip={(id) => setParams({ section: id === 'all' ? null : id }, true)}
             placeholder="Filter your favorites"
           />
           {items.length ? (

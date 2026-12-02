@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom';
 import { Clapperboard, Heart, House, Library, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Search, X } from 'lucide-react';
-import { categoriesFor, techniques, techniquesIn, type SectionId } from '../data';
+import { categoriesFor, techniqueById, techniques, techniquesIn, type SectionId } from '../data';
+import { MOD_KEY, useModal } from '../lib/modal';
 import { actions, useUserData } from '../lib/store';
 import { useSearch } from './SearchPalette';
 import { buttonClass, HUB_NAME } from './ui';
@@ -31,21 +32,26 @@ const linkCls = ({ isActive }: { isActive: boolean }) =>
 function SectionLink({ section, icon, label, collapsed }: { section: SectionId; icon: React.ReactNode; label: string; collapsed: boolean }) {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
-  const active = pathname === `/${section}`;
-  const current = params.get('category');
+  // A technique page counts as being in its section and category.
+  const [, first, id] = pathname.split('/');
+  const technique = first === 't' ? techniqueById[id] : undefined;
+  const onLibrary = pathname === `/${section}`;
+  const active = onLibrary || technique?.section === section;
+  const current = onLibrary ? params.get('category') : technique?.category;
   return (
     <div>
-      <NavLink to={`/${section}`} end className={linkCls} title={collapsed ? label : undefined}>
+      <Link to={`/${section}`} aria-current={onLibrary ? 'page' : undefined} className={linkCls({ isActive: active })} title={collapsed ? label : undefined}>
         {icon}
         <span className={`flex-1 ${fade(collapsed)}`}>{label}</span>
         <span className={`text-xs text-faint ${fade(collapsed)}`}>{techniquesIn(section).length}</span>
-      </NavLink>
+      </Link>
       {active && !collapsed && (
         <div className="ml-[22px] mt-1 space-y-0.5 border-l border-line pb-2 pl-3">
           {categoriesFor(section).map((c) => (
             <Link
               key={c.id}
               to={`/${section}?category=${c.id}`}
+              aria-current={onLibrary && current === c.id ? 'page' : undefined}
               className={`block whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[14px] transition-colors ${current === c.id ? 'text-[var(--accent)]' : 'text-faint hover:text-paper'}`}
             >
               {c.name}
@@ -70,7 +76,7 @@ function NavBody({ collapsed = false }: { collapsed?: boolean }) {
       <button onClick={() => open()} title={tip('Search')} className="flex h-11 shrink-0 items-center gap-3 rounded-xl border border-line bg-dusk/60 px-3 text-[15px] text-faint transition-colors hover:border-faint hover:text-paper">
         <Search size={17} className="shrink-0" />
         <span className={`flex-1 text-left ${fade(collapsed)}`}>Search</span>
-        <kbd className={`rounded-md border border-line px-1.5 text-[11px] ${fade(collapsed)}`}>Ctrl K</kbd>
+        <kbd className={`rounded-md border border-line px-1.5 text-[11px] ${fade(collapsed)}`}>{MOD_KEY} K</kbd>
       </button>
       <nav className="flex flex-col gap-1" aria-label="Main">
         <NavLink to="/" end className={linkCls} title={tip('Home')}>
@@ -109,7 +115,20 @@ export function Sidebar() {
   const collapsed = useUserData((d) => d.sidebarCollapsed);
   const { pathname, search } = useLocation();
   const { open: openSearch } = useSearch();
+  const drawer = useRef<HTMLDivElement>(null);
   useEffect(() => setOpen(false), [pathname, search]);
+  useModal(drawer, open, () => setOpen(false));
+  // A closed drawer stays out of the tab order and the accessibility tree.
+  useLayoutEffect(() => {
+    drawer.current!.inert = !open;
+  }, [open]);
+  // The drawer only exists below lg, so widening the window closes it.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => mq.matches && setOpen(false);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   return (
     <>
       <aside
@@ -133,10 +152,10 @@ export function Sidebar() {
         <Logo />
         <div className="flex gap-1">
           <button onClick={() => openSearch()} className={buttonClass({ variant: 'quiet', icon: true })} aria-label="Search"><Search size={19} /></button>
-          <button onClick={() => setOpen(true)} className={buttonClass({ variant: 'quiet', icon: true })} aria-label="Open menu"><Menu size={20} /></button>
+          <button onClick={() => setOpen(true)} className={buttonClass({ variant: 'quiet', icon: true })} aria-label="Open menu" aria-expanded={open} aria-controls="mobile-drawer"><Menu size={20} /></button>
         </div>
       </div>
-      <div className={`fixed inset-0 z-50 lg:hidden ${open ? '' : 'pointer-events-none'}`}>
+      <div ref={drawer} id="mobile-drawer" role="dialog" aria-modal="true" aria-label="Menu" className={`fixed inset-0 z-50 lg:hidden ${open ? '' : 'pointer-events-none'}`}>
         <div className={`absolute inset-0 bg-black/60 transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`} onClick={() => setOpen(false)} />
         <div className={`absolute inset-y-0 left-0 w-[290px] border-r border-line bg-dusk transition-transform duration-300 ease-out-soft ${open ? 'translate-x-0' : '-translate-x-full'}`}>
           <button onClick={() => setOpen(false)} className={`absolute right-3 top-5 ${buttonClass({ variant: 'quiet', size: 'sm', icon: true })}`} aria-label="Close menu"><X size={18} /></button>

@@ -7,6 +7,7 @@ import { TechniqueGrid, TechniqueList, TechniqueRow } from '../components/Techni
 import { Breadcrumb, Button, ButtonLink, EmptyState, HUB_NAME, PageHeader } from '../components/ui';
 import { formatWhen, plural } from '../lib/format';
 import { actions, useUserData, type Collection } from '../lib/store';
+import { usePageTitle } from '../lib/title';
 import { NotFound } from './NotFound';
 
 const resolve = (ids: string[]) => ids.map((id) => techniqueById[id]).filter(Boolean) as Technique[];
@@ -59,6 +60,7 @@ export function Collections() {
   const recent = useUserData((d) => d.recent);
   const learned = useUserData((d) => d.learned);
   const notes = useUserData((d) => d.notes);
+  usePageTitle(HUB_NAME);
   const noted = Object.keys(notes).map((id) => techniqueById[id]).filter(Boolean);
 
   return (
@@ -125,6 +127,7 @@ export function CollectionDetail() {
   const [name, setName] = useState('');
   const [confirm, setConfirm] = useState(false);
   const navigate = useNavigate();
+  usePageTitle(c?.name ?? 'Not in the library');
   if (!c) return <NotFound />;
   const items = resolve(c.ids);
   const back = [{ to: '/collections', label: HUB_NAME }];
@@ -153,9 +156,13 @@ export function CollectionDetail() {
           back={back}
           aside={
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => { setName(c.name); setEditing(true); }}><Pencil size={15} /> Rename</Button>
+              <Button onClick={() => { setName(c.name); setEditing(true); setConfirm(false); }}><Pencil size={15} /> Rename</Button>
               {confirm ? (
-                <Button onClick={() => { actions.deleteCollection(c.id); navigate('/collections'); }} variant="danger"><Trash2 size={15} /> Delete “{c.name}”</Button>
+                <>
+                  <Button onClick={() => { actions.deleteCollection(c.id); navigate('/collections'); }} variant="danger"><Trash2 size={15} /> Delete “{c.name}”</Button>
+                  {/* Focus moves here when the delete is armed, so a second Enter can't delete. */}
+                  <Button autoFocus onClick={() => setConfirm(false)}>Cancel</Button>
+                </>
               ) : (
                 <Button onClick={() => setConfirm(true)} toneColor="var(--color-rose)"><Trash2 size={15} /> Delete collection</Button>
               )}

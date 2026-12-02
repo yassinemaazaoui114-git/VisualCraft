@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useLoop } from '../runtime';
 import { City, Dusk, FH, FW, Sea, Studio, Walker } from './scenes';
 import { Monitor } from './Monitor';
 import { RGBSplit } from './transitions';
@@ -8,22 +10,53 @@ const fx = (label: string) => [
   { label: 'V1', clips: [{ s: 0, e: 1, tone: 'a' as const, label: 'Footage' }] },
 ];
 
+const MB_FPS = 12;
+const MB_SWEEP = 0.8;
+const MB_BALL = 32;
+
+/** Left edge of the ball at demo time `t`: eased back and forth across the lane. */
+const mbX = (t: number) => {
+  const p = (t % (2 * MB_SWEEP)) / MB_SWEEP;
+  const u = p <= 1 ? p : 2 - p;
+  return 30 + 308 * (0.5 - 0.5 * Math.cos(Math.PI * u));
+};
+
+/**
+ * The ball as a 180° shutter records it: it moves from `a` to `b` while the shutter is open,
+ * so each point is lit for the share of the exposure the ball covered it.
+ */
+function Exposure({ a, b }: { a: number; b: number }) {
+  const d = Math.abs(b - a);
+  const ramp = (Math.min(MB_BALL, d) / (MB_BALL + d)) * 100;
+  const peak = d > MB_BALL ? MB_BALL / d : 1;
+  const c = (o: number) => `rgba(242, 180, 109, ${o})`;
+  return (
+    <span
+      className="absolute top-1/2 -mt-4 h-8 rounded-full"
+      style={{ left: Math.min(a, b), width: MB_BALL + d, background: `linear-gradient(90deg, ${c(0)}, ${c(peak)} ${ramp}%, ${c(peak)} ${100 - ramp}%, ${c(0)})` }}
+    />
+  );
+}
+
 export function MotionBlur() {
+  const [frame, setFrame] = useState(0);
+  useLoop((t) => setFrame(Math.floor(t * MB_FPS)));
+  const t = frame / MB_FPS;
+  const a = mbX(t);
+  const b = mbX(t + 1 / (2 * MB_FPS));
   const lane = (blur: boolean) => (
     <div className="relative flex-1 overflow-hidden bg-[#2a2236]">
-      <span className="absolute left-2.5 top-2.5 rounded bg-black/55 px-1.5 py-0.5 text-[9.5px] font-semibold text-white">{blur ? 'With motion blur' : 'No motion blur'}</span>
-      <div className={blur ? 'v-mb-smooth absolute top-1/2 -mt-4' : 'v-mb-strobe absolute top-1/2 -mt-4'}>
-        <span className={`block h-8 w-8 rounded-full bg-[#f2b46d] ${blur ? 'v-mb-streak' : ''}`} />
-      </div>
+      <span className="absolute left-2.5 top-2.5 rounded bg-black/55 px-1.5 py-0.5 text-[9.5px] font-semibold text-white">{blur ? 'Motion blur, 180° shutter' : 'No blur, very fast shutter'}</span>
+      {blur ? <Exposure a={a} b={b} /> : <span className="absolute top-1/2 -mt-4 h-8 w-8 rounded-full bg-[#f2b46d]" style={{ left: a }} />}
     </div>
   );
   return (
-    <Monitor duration={1.6} tracks={fx('Motion blur, 180° shutter')}>
-      <svg width="0" height="0" className="absolute"><filter id="mb-x" x="-60%" width="220%"><feGaussianBlur stdDeviation="9 0" /></filter></svg>
+    <Monitor progress={(t % (2 * MB_SWEEP)) / (2 * MB_SWEEP)} tracks={fx('Motion blur, 180° shutter')}>
       <div className="absolute inset-0 flex flex-col gap-px bg-black">
         {lane(false)}
         {lane(true)}
       </div>
+      <span className="absolute right-2.5 top-2.5 rounded bg-black/55 px-1.5 py-0.5 text-[9.5px] font-semibold text-white/70">Both at {MB_FPS} fps</span>
     </Monitor>
   );
 }

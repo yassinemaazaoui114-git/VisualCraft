@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, Search, X } from 'lucide-react';
 import type { Technique } from '../data';
 import { search } from '../lib/search';
@@ -48,11 +49,60 @@ function Select<T extends string>({ value, onChange, options, label }: { value: 
   );
 }
 
-export function useFilterState(initial?: Partial<{ status: Status; sort: Sort; text: string }>) {
-  const [status, setStatus] = useState<Status>(initial?.status ?? 'all');
-  const [sort, setSort] = useState<Sort>(initial?.sort ?? 'library');
-  const [text, setText] = useState(initial?.text ?? '');
-  return { status, setStatus, sort, setSort, text, setText };
+const pick = <T extends string>(value: string | null, options: Record<T, string>, fallback: T): T =>
+  value !== null && Object.hasOwn(options, value) ? (value as T) : fallback;
+
+/** The `section` chip on Favorites and Search: 'all', 'frontend' or 'video'. */
+export const sectionParam = (params: URLSearchParams) => {
+  const s = params.get('section');
+  return s === 'frontend' || s === 'video' ? s : 'all';
+};
+
+/** Updates search params, dropping a key when it holds its default value. */
+export function useParamSetter() {
+  const [params, setParams] = useSearchParams();
+  // Read at call time, so a delayed write doesn't undo a change made meanwhile.
+  const latest = useRef(params);
+  latest.current = params;
+  return (changes: Record<string, string | null>, push = false) => {
+    const next = new URLSearchParams(latest.current);
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
+    setParams(next, { replace: !push });
+  };
+}
+
+/**
+ * Filter text, status and sort, kept in the URL so Back returns to the same view.
+ * Text is typed into local state and written to the URL after a pause.
+ */
+export function useFilterState(textKey = 'filter') {
+  const [params] = useSearchParams();
+  const set = useParamSetter();
+  const status = pick(params.get('show'), statusLabels, 'all');
+  const sort = pick(params.get('sort'), sortLabels, 'library');
+  const urlText = params.get(textKey) ?? '';
+  const [text, setText] = useState(urlText);
+  useEffect(() => setText(urlText), [urlText]);
+  useEffect(() => {
+    const t = setTimeout(() => text !== urlText && set({ [textKey]: text }), 300);
+    return () => clearTimeout(t);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  return {
+    status,
+    setStatus: (v: Status) => set({ show: v === 'all' ? null : v }),
+    sort,
+    setSort: (v: Sort) => set({ sort: v === 'library' ? null : v }),
+    text,
+    setText,
+    /** Clears text and status in one URL update. */
+    clear: () => {
+      setText('');
+      set({ [textKey]: null, show: null });
+    },
+  };
 }
 
 interface BarProps {
